@@ -3005,6 +3005,8 @@ SplineFont *SplineFontFromPSFont(FontDict *fd) {
 
     if ( fd->sf!=NULL )
 	sf = fd->sf;
+    else if ( fd->wascff )	/* The embedded CFF font could not be read */
+	return( NULL );
     else {
 	memset(&pscontext,0,sizeof(pscontext));
 	pscontext.is_type2 = fd->fonttype==2;
@@ -3012,10 +3014,7 @@ SplineFont *SplineFontFromPSFont(FontDict *fd) {
 
 	sf = SplineFontEmpty();
 	SplineFontMetaData(sf,fd);
-	if ( fd->wascff ) {
-	    SplineFontFree(sf);
-return ( NULL );
-	} else if ( fd->fdcnt!=0 )
+	if ( fd->fdcnt!=0 )
 	    sf = SplineFontFromCIDType1(sf,fd,&pscontext);
 	else if ( fd->weightvector!=NULL )
 	    SplineFontFromMMType1(sf,fd,&pscontext);

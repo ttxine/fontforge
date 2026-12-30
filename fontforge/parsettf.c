@@ -2735,14 +2735,6 @@ return( NULL );
 		++i;
 	    }
 	    --i;
-	} else if ( (offsets[i+1]-offsets[i])==UINT32_MAX ) {
-		LogError(_("CFF name %u too large\n"), i );
-		if ( info!=NULL ) info->bad_cff = true;
-	    while ( i<count ) {
-		names[i] = copy("");
-		++i;
-	    }
-	    --i;
 	} else {
 	    names[i] = malloc(offsets[i+1]-offsets[i]+1);
 	    for ( j=0; j<offsets[i+1]-offsets[i]; ++j )
@@ -3948,9 +3940,11 @@ return( 0 );
     if ( hdrsize!=4 )
 	fseek(ttf,info->cff_start+hdrsize,SEEK_SET);
     fontnames = readcfffontnames(ttf,NULL,info);
-	if ( fontnames==NULL ) {
-return( 0 );
-	}
+    if ( fontnames==NULL ) {
+	LogError( _("Bad CFF name INDEX") );
+	info->bad_cff = true;
+	return( 0 );
+    }
     which = 0;
     if ( fontnames[1]!=NULL ) {		/* More than one? Can that even happen in OpenType? */
 	which = PickCFFFont(fontnames);
@@ -3962,6 +3956,14 @@ return( 0 );
 	}
     }
     dicts = readcfftopdicts(ttf,fontnames,info->cff_start,info, NULL);
+    if ( dicts==NULL ) {
+	LogError( _("CFF font has no Top DICT") );
+	info->bad_cff = true;
+	for ( i=0; fontnames[i]!=NULL; ++i )
+	    free(fontnames[i]);
+	free(fontnames);
+	return( 0 );
+    }
 	/* String index is just the same as fontname index */
     strings = readcfffontnames(ttf,&scnt,info);
     readcffsubrs(ttf,&gsubs,info );
@@ -4061,6 +4063,8 @@ static int readtyp1glyphs(FILE *ttf,struct ttfinfo *info) {
     if ( fd!=NULL ) {
 	SplineFont *sf = SplineFontFromPSFont(fd);
 	PSFontFree(fd);
+	if ( sf==NULL )
+	    return( 0 );
 	info->emsize = (sf->ascent+sf->descent);
 	info->ascent = sf->ascent;
 	info->descent = sf->descent;
